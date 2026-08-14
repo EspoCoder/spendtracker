@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>Daily Spend</title>
+
+<!-- Home Screen app behavior (iOS) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily Spend">
+<meta name="theme-color" content="#E7E3D5">
+<link rel="manifest" href="manifest.json">
+
+<style>
+  :root {
+    --paper: #E7E3D5;
+    --paper-line: rgba(31,45,61,0.14);
+    --ink: #1F2D3D;
+    --ink-soft: #4A5A6B;
+    --muted: #6E6858;
+    --green: #2F5D3A;
+    --green-soft: #E4EBE2;
+    --red: #8B2E2E;
+    --card: #F1EEE2;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    background-image:
+      repeating-linear-gradient(
+        180deg,
+        transparent, transparent 27px,
+        var(--paper-line) 27px, var(--paper-line) 28px
+      );
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--ink);
+  }
+
+  .card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border: 1px solid rgba(31,45,61,0.18);
+    border-radius: 2px;
+    box-shadow: 0 1px 0 rgba(31,45,61,0.06), 0 12px 32px rgba(31,45,61,0.10);
+    padding: 28px 26px 30px;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .period-range {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 14px;
+  }
+
+  .tally-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid rgba(31,45,61,0.18);
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .tally-marks {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    max-width: 260px;
+  }
+
+  .tally-group {
+    display: flex;
+    gap: 2px;
+    padding-right: 6px;
+    position: relative;
+  }
+
+  .tally-stroke {
+    width: 2px;
+    height: 16px;
+    background: var(--ink-soft);
+    border-radius: 1px;
+  }
+
+  .tally-group.full::after {
+    content: '';
+    position: absolute;
+    left: -1px;
+    right: 5px;
+    top: 7px;
+    height: 2px;
+    background: var(--ink-soft);
+    transform: rotate(-32deg);
+  }
+
+  .tally-label {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  label.field-label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .balance-row {
+    display: flex;
+    align-items: center;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 8px;
+    margin-bottom: 26px;
+  }
+
+  .currency-sign {
+    font-family: 'SF Mono', 'Menlo', 'Courier New', monospace;
+    font-size: 22px;
+    color: var(--ink-soft);
+    margin-right: 6px;
+  }
+
+  #balanceInput {
+    flex: 1;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-family: 'SF Mono', 'Menlo', 'Courier New', monospace;
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--ink);
+    width: 100%;
+    -moz-appearance: textfield;
+  }
+  #balanceInput::-webkit-outer-spin-button,
+  #balanceInput::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  #balanceInput::placeholder { color: rgba(31,45,61,0.32); }
+
+  .result-block {
+    text-align: center;
+    padding: 22px 10px 6px;
+  }
+
+  .result-label {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .result-figure {
+    font-family: 'SF Mono', 'Menlo', 'Courier New', monospace;
+    font-size: 56px;
+    font-weight: 600;
+    color: var(--green);
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+
+  .result-figure.stamped {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--red);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border: 2px solid var(--red);
+    display: inline-block;
+    padding: 6px 16px;
+    transform: rotate(-2deg);
+    border-radius: 3px;
+  }
+
+  .result-sub {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .footnote {
+    margin-top: 22px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(31,45,61,0.14);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .result-figure { transition: opacity 0.15s ease; }
+  }
+
+  #balanceInput:focus { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="eyebrow">Fiscal Period</div>
+  <div class="period-range" id="periodRange">—</div>
+
+  <div class="tally-row">
+    <div class="tally-marks" id="tallyMarks"></div>
+    <div class="tally-label" id="tallyLabel">days remaining</div>
+  </div>
+
+  <label class="field-label" for="balanceInput">Balance on hand</label>
+  <div class="balance-row">
+    <span class="currency-sign">$</span>
+    <input id="balanceInput" type="number" inputmode="decimal" step="0.01" placeholder="0.00">
+  </div>
+
+  <div class="result-block">
+    <div class="result-label">You can spend per day</div>
+    <div class="result-figure" id="resultFigure">$0.00</div>
+    <div class="result-sub" id="resultSub"></div>
+  </div>
+
+  <div class="footnote">
+    Period runs from the 3rd Wednesday of each month through the day before the
+    3rd Wednesday of the next — so it rolls forward on its own all year.
+  </div>
+</div>
+
+<script>
+  function nthWeekdayOfMonth(year, month, weekday, n) {
+    // month: 0-indexed. weekday: 0=Sun..6=Sat.
+    const first = new Date(year, month, 1);
+    const firstWeekday = first.getDay();
+    let day = 1 + ((weekday - firstWeekday + 7) % 7) + (n - 1) * 7;
+    return new Date(year, month, day);
+  }
+
+  function thirdWednesday(year, month) {
+    return nthWeekdayOfMonth(year, month, 3, 3); // Wednesday = 3
+  }
+
+  function addMonths(year, month, delta) {
+    const d = new Date(year, month + delta, 1);
+    return { year: d.getFullYear(), month: d.getMonth() };
+  }
+
+  function startOfDay(d) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  function formatShort(d) {
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  function computePeriod(today) {
+    today = startOfDay(today);
+    let candidateStart = thirdWednesday(today.getFullYear(), today.getMonth());
+    let startYear = today.getFullYear();
+    let startMonth = today.getMonth();
+
+    if (today < candidateStart) {
+      const prev = addMonths(today.getFullYear(), today.getMonth(), -1);
+      startYear = prev.year;
+      startMonth = prev.month;
+    }
+
+    const periodStart = thirdWednesday(startYear, startMonth);
+    const nextMonth = addMonths(startYear, startMonth, 1);
+    const nextStart = thirdWednesday(nextMonth.year, nextMonth.month);
+    const periodEnd = new Date(nextStart);
+    periodEnd.setDate(periodEnd.getDate() - 1);
+
+    const msPerDay = 86400000;
+    const totalDays = Math.round((periodEnd - periodStart) / msPerDay) + 1;
+    const dayNumber = Math.round((today - periodStart) / msPerDay) + 1;
+    const daysRemaining = Math.round((periodEnd - today) / msPerDay) + 1;
+    const inPeriod = today >= periodStart && today <= periodEnd;
+
+    return { periodStart, periodEnd, totalDays, dayNumber, daysRemaining, inPeriod, today };
+  }
+
+  function renderTally(container, count) {
+    container.innerHTML = '';
+    if (count <= 0) return;
+    const groups = Math.floor(count / 5);
+    const remainder = count % 5;
+
+    for (let g = 0; g < groups; g++) {
+      const group = document.createElement('div');
+      group.className = 'tally-group full';
+      for (let i = 0; i < 4; i++) {
+        const stroke = document.createElement('div');
+        stroke.className = 'tally-stroke';
+        group.appendChild(stroke);
+      }
+      container.appendChild(group);
+    }
+    if (remainder > 0) {
+      const group = document.createElement('div');
+      group.className = 'tally-group';
+      for (let i = 0; i < remainder; i++) {
+        const stroke = document.createElement('div');
+        stroke.className = 'tally-stroke';
+        group.appendChild(stroke);
+      }
+      container.appendChild(group);
+    }
+  }
+
+  const periodRangeEl = document.getElementById('periodRange');
+  const tallyMarksEl = document.getElementById('tallyMarks');
+  const tallyLabelEl = document.getElementById('tallyLabel');
+  const balanceInput = document.getElementById('balanceInput');
+  const resultFigure = document.getElementById('resultFigure');
+  const resultSub = document.getElementById('resultSub');
+
+  let period = computePeriod(new Date());
+
+  function render() {
+    periodRangeEl.textContent = formatShort(period.periodStart) + ' – ' + formatShort(period.periodEnd);
+
+    if (!period.inPeriod) {
+      tallyMarksEl.innerHTML = '';
+      tallyLabelEl.textContent = 'outside current period';
+      resultFigure.className = 'result-figure stamped';
+      resultFigure.textContent = 'Outside Period';
+      resultSub.textContent = '';
+      return;
+    }
+
+    renderTally(tallyMarksEl, period.daysRemaining);
+    tallyLabelEl.textContent = period.daysRemaining + (period.daysRemaining === 1 ? ' day remaining' : ' days remaining');
+
+    const raw = balanceInput.value;
+    const balance = parseFloat(raw);
+    resultFigure.className = 'result-figure';
+
+    if (raw === '' || isNaN(balance)) {
+      resultFigure.textContent = '$0.00';
+      resultSub.textContent = 'Enter your balance above';
+      return;
+    }
+
+    const perDay = period.daysRemaining > 0 ? balance / period.daysRemaining : 0;
+    resultFigure.textContent = '$' + perDay.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    resultSub.textContent = '$' + balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ÷ ' + period.daysRemaining + ' days';
+  }
+
+  balanceInput.addEventListener('input', render);
+  render();
+</script>
+
+</body>
+</html>
